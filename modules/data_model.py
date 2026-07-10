@@ -1,108 +1,217 @@
+from __future__ import annotations
+
+import io
+from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
 SECTORS = ["Manufacturing", "Real Estate", "Energy", "Infrastructure", "Retail Trade", "Agriculture", "Logistics", "Financial Institutions", "Construction", "Services"]
 REGIONS = ["North", "Central", "South"]
-EXPOSURE_CLASSES = ["Corporate", "SME", "Retail", "Mortgage", "Financial Institution", "Sovereign", "Project Finance"]
-RATINGS = ["AAA", "AA", "A", "BBB", "BB", "B", "CCC"]
-PD_MAP = {"AAA":0.0020, "AA":0.0045, "A":0.0095, "BBB":0.0230, "BB":0.0680, "B":0.1500, "CCC":0.4000}
-LGD_MAP = {"Cash / Deposit":0.10, "Real Estate Collateral":0.25, "Equipment / Inventory":0.40, "Partially Secured":0.45, "Unsecured":0.60}
-CCF_MAP = {"Term Loan":1.00, "Overdraft":0.75, "Guarantee":0.50, "LC":0.40, "Undrawn Commitment":0.50, "Bond Investment":1.00}
-BASE_RW_BY_RATING = {"AAA":0.20, "AA":0.30, "A":0.50, "BBB":0.75, "BB":1.00, "B":1.50, "CCC":1.50}
-EXPOSURE_CLASS_ADJ = {"Sovereign":0.25, "Financial Institution":0.75, "Mortgage":0.50, "Retail":0.75, "SME":0.85, "Corporate":1.00, "Project Finance":1.20}
+EXPOSURE_CLASSES = ["Sovereign", "Bank", "Corporate", "SME", "Retail", "Residential Mortgage", "Commercial Real Estate", "Project Finance", "Past Due"]
+RATINGS = ["AAA", "AA", "A", "BBB", "BB", "B", "CCC", "Unrated"]
+COLLATERAL_TYPES = ["Cash / Deposit", "Residential Real Estate", "Commercial Real Estate", "Equipment / Inventory", "Guarantee", "Unsecured"]
+FACILITY_TYPES = ["Term Loan", "Overdraft", "Guarantee", "Letter of Credit", "Undrawn Commitment", "Bond Investment"]
+
+PD_MAP = {"AAA":0.0005, "AA":0.0010, "A":0.0030, "BBB":0.0100, "BB":0.0350, "B":0.1000, "CCC":0.3000, "Unrated":0.0250}
+LGD_MAP = {"Cash / Deposit":0.05, "Residential Real Estate":0.20, "Commercial Real Estate":0.35, "Equipment / Inventory":0.45, "Guarantee":0.40, "Unsecured":0.60}
+CCF_MAP = {"Term Loan":1.00, "Overdraft":0.75, "Guarantee":0.50, "Letter of Credit":0.40, "Undrawn Commitment":0.50, "Bond Investment":1.00}
+
+# Simplified Basel-standardised mapping for demonstration only.
+BANK_RW = {"AAA":0.20, "AA":0.20, "A":0.50, "BBB":0.50, "BB":1.00, "B":1.50, "CCC":1.50, "Unrated":0.50}
+CORP_RW = {"AAA":0.20, "AA":0.20, "A":0.50, "BBB":0.75, "BB":1.00, "B":1.50, "CCC":1.50, "Unrated":1.00}
+
+REQUIRED_COLUMNS = ["Loan_ID", "Customer_ID", "Exposure_Class", "Sector", "Region", "Rating", "Collateral_Type", "Facility_Type", "On_Balance_Exposure", "Undrawn_Amount", "Days_Past_Due"]
+
+@dataclass(frozen=True)
+class CapitalInputs:
+    cet1: float = 30_000e9
+    at1: float = 1_500e9
+    tier2: float = 4_000e9
+    deductions: float = 750e9
+    market_rwa: float = 18_000e9
+    operational_rwa: float = 24_000e9
 
 
-def generate_portfolio(n=4500, seed=42):
-    rng = np.random.default_rng(seed)
-    exposure_class = rng.choice(EXPOSURE_CLASSES, n, p=[.34,.18,.15,.09,.08,.04,.12])
-    sectors = []
-    for cls in exposure_class:
-        if cls == "Financial Institution": sectors.append("Financial Institutions")
-        elif cls == "Sovereign": sectors.append("Services")
-        elif cls == "Mortgage": sectors.append("Real Estate")
-        elif cls == "Project Finance": sectors.append(rng.choice(["Energy","Infrastructure","Real Estate"], p=[.40,.35,.25]))
-        else: sectors.append(rng.choice(SECTORS, p=[.17,.10,.08,.07,.14,.08,.09,.02,.08,.17]))
-    ratings = rng.choice(RATINGS, n, p=[.03,.08,.18,.33,.23,.11,.04])
-    collateral = rng.choice(list(LGD_MAP.keys()), n, p=[.08,.38,.16,.23,.15])
-    facility = rng.choice(list(CCF_MAP.keys()), n, p=[.50,.12,.12,.06,.14,.06])
-    exposure = rng.lognormal(mean=25.2, sigma=1.00, size=n)
-    exposure = np.clip(exposure, 1e9, 1.2e12)
-    customers = [f"C{rng.integers(1,1500):05d}" for _ in range(n)]
-    df = pd.DataFrame({
-        "Loan_ID": [f"LN{i:06d}" for i in range(1, n+1)],
-        "Customer_ID": customers,
-        "Exposure_Class": exposure_class,
-        "Sector": sectors,
-        "Region": rng.choice(REGIONS, n, p=[.46,.17,.37]),
-        "Rating": ratings,
-        "Collateral_Type": collateral,
-        "Facility_Type": facility,
-        "Exposure": exposure,
-        "Maturity_Years": rng.integers(1,10,n),
-        "Days_Past_Due": rng.choice([0,0,0,0,15,30,60,90,120], n, p=[.70,.08,.07,.05,.03,.025,.02,.017,.008]),
-        "Business_Line": rng.choice(["Wholesale Banking", "Retail Banking", "Treasury", "FI", "Project Finance"], n, p=[.42,.20,.06,.10,.22])
-    })
-    df["PD"] = df["Rating"].map(PD_MAP)
-    df["LGD"] = df["Collateral_Type"].map(LGD_MAP)
-    df["CCF"] = df["Facility_Type"].map(CCF_MAP)
-    df["EAD"] = df["Exposure"] * df["CCF"]
-    df["Base_RW"] = df["Rating"].map(BASE_RW_BY_RATING)
-    df["Class_Adjustment"] = df["Exposure_Class"].map(EXPOSURE_CLASS_ADJ)
-    df["Risk_Weight"] = np.clip(df["Base_RW"] * df["Class_Adjustment"], 0.0, 1.5)
-    df.loc[df["Days_Past_Due"] >= 90, "Risk_Weight"] = np.maximum(df.loc[df["Days_Past_Due"] >= 90, "Risk_Weight"], 1.50)
-    df["RWA"] = df["EAD"] * df["Risk_Weight"]
+def risk_weight_standardised(row: pd.Series) -> tuple[float, str]:
+    cls = str(row["Exposure_Class"])
+    rating = str(row["Rating"])
+    dpd = float(row["Days_Past_Due"])
+    ltv = float(row.get("LTV", 0.0))
+
+    if dpd >= 90 or cls == "Past Due":
+        return 1.50, "Past-due exposure: 150%"
+    if cls == "Sovereign":
+        return (0.00 if rating in {"AAA", "AA"} else 0.20 if rating == "A" else 0.50 if rating == "BBB" else 1.00), "Sovereign mapping"
+    if cls == "Bank":
+        return BANK_RW.get(rating, 0.50), "Bank counterparty mapping"
+    if cls == "Retail":
+        return 0.75, "Regulatory retail portfolio"
+    if cls == "SME":
+        return 0.85, "SME supporting-factor proxy"
+    if cls == "Residential Mortgage":
+        return (0.35 if ltv <= 0.80 else 0.50), "Residential mortgage LTV band"
+    if cls == "Commercial Real Estate":
+        return (1.00 if ltv <= 0.70 else 1.50), "CRE LTV band"
+    if cls == "Project Finance":
+        return 1.20, "Project finance specialised lending proxy"
+    return CORP_RW.get(rating, 1.00), "Corporate external-rating mapping"
+
+
+def enrich_portfolio(raw: pd.DataFrame) -> pd.DataFrame:
+    df = raw.copy()
+    for col in ["On_Balance_Exposure", "Undrawn_Amount", "Days_Past_Due"]:
+        df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0.0)
+    if "Collateral_Value" not in df:
+        df["Collateral_Value"] = 0.0
+    df["Collateral_Value"] = pd.to_numeric(df["Collateral_Value"], errors="coerce").fillna(0.0)
+    if "Maturity_Years" not in df:
+        df["Maturity_Years"] = 3
+    df["CCF"] = df["Facility_Type"].map(CCF_MAP).fillna(1.0)
+    df["EAD"] = df["On_Balance_Exposure"] + df["Undrawn_Amount"] * df["CCF"]
+    df["LTV"] = np.where(df["Collateral_Value"] > 0, df["EAD"] / df["Collateral_Value"], 9.99)
+    df["PD"] = df["Rating"].map(PD_MAP).fillna(PD_MAP["Unrated"])
+    df["LGD"] = df["Collateral_Type"].map(LGD_MAP).fillna(0.60)
+    mapped = df.apply(risk_weight_standardised, axis=1, result_type="expand")
+    mapped.columns = ["Risk_Weight", "RW_Rationale"]
+    df = pd.concat([df, mapped], axis=1)
+    df["Credit_RWA"] = df["EAD"] * df["Risk_Weight"]
     df["Expected_Loss"] = df["PD"] * df["LGD"] * df["EAD"]
     df["NPL_Flag"] = df["Days_Past_Due"] >= 90
-    df["EWI_Flag"] = (df["Days_Past_Due"] >= 30) | (df["PD"] >= .068) | (df["Sector"].isin(["Real Estate","Construction"]) & (df["Rating"].isin(["B","CCC"])))
+    df["EWI_Flag"] = (df["Days_Past_Due"] >= 30) | (df["Rating"].isin(["B", "CCC"])) | ((df["Sector"].isin(["Real Estate", "Construction"])) & (df["LTV"] > 0.85))
     df["Stage"] = np.select([df["NPL_Flag"], df["EWI_Flag"]], ["Stage 3", "Stage 2"], default="Stage 1")
     return df
 
 
-def capital_position(df, tier1=31_500e9, tier2=4_000e9):
-    rwa = float(df["RWA"].sum())
-    total_capital = float(tier1 + tier2)
-    return {"RWA": rwa, "Tier 1 Capital": float(tier1), "Tier 2 Capital": float(tier2), "Total Capital": total_capital, "CAR": total_capital / rwa if rwa else 0, "Tier 1 Ratio": float(tier1) / rwa if rwa else 0}
+def generate_portfolio(n: int = 6000, seed: int = 42) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    classes = rng.choice(EXPOSURE_CLASSES[:-1], n, p=[.04,.08,.30,.18,.14,.10,.06,.10])
+    sectors = []
+    for cls in classes:
+        if cls == "Bank": sectors.append("Financial Institutions")
+        elif cls == "Sovereign": sectors.append("Services")
+        elif cls in {"Residential Mortgage", "Commercial Real Estate"}: sectors.append("Real Estate")
+        elif cls == "Project Finance": sectors.append(rng.choice(["Energy","Infrastructure","Real Estate"], p=[.42,.38,.20]))
+        else: sectors.append(rng.choice(SECTORS, p=[.17,.09,.08,.07,.14,.08,.09,.02,.08,.18]))
+    ratings = rng.choice(RATINGS, n, p=[.03,.07,.16,.29,.21,.10,.03,.11])
+    facility = rng.choice(FACILITY_TYPES, n, p=[.52,.12,.10,.07,.13,.06])
+    on_balance = np.clip(rng.lognormal(mean=24.75, sigma=1.12, size=n), 2e8, 1.5e12)
+    undrawn = np.where(np.isin(facility, ["Overdraft", "Guarantee", "Letter of Credit", "Undrawn Commitment"]), on_balance * rng.uniform(.10, .80, n), 0.0)
+    collateral_type = rng.choice(COLLATERAL_TYPES, n, p=[.08,.28,.18,.17,.12,.17])
+    provisional_ead = on_balance + undrawn * pd.Series(facility).map(CCF_MAP).to_numpy()
+    coverage = np.select([
+        collateral_type == "Cash / Deposit",
+        collateral_type == "Residential Real Estate",
+        collateral_type == "Commercial Real Estate",
+        collateral_type == "Equipment / Inventory",
+        collateral_type == "Guarantee",
+    ], [rng.uniform(1.05,1.30,n), rng.uniform(.95,1.50,n), rng.uniform(.80,1.35,n), rng.uniform(.45,.90,n), rng.uniform(.50,1.00,n)], default=np.zeros(n))
+    collateral_value = provisional_ead * coverage
+    dpd = rng.choice([0,15,30,60,90,120,180], n, p=[.835,.045,.04,.03,.025,.015,.010])
+    raw = pd.DataFrame({
+        "Loan_ID":[f"LN{i:07d}" for i in range(1,n+1)],
+        "Customer_ID":[f"C{rng.integers(1,max(1200,n//3)):06d}" for _ in range(n)],
+        "Exposure_Class":classes,
+        "Sector":sectors,
+        "Region":rng.choice(REGIONS,n,p=[.46,.17,.37]),
+        "Rating":ratings,
+        "Collateral_Type":collateral_type,
+        "Facility_Type":facility,
+        "On_Balance_Exposure":on_balance,
+        "Undrawn_Amount":undrawn,
+        "Collateral_Value":collateral_value,
+        "Maturity_Years":rng.integers(1,11,n),
+        "Days_Past_Due":dpd,
+    })
+    return enrich_portfolio(raw)
 
 
-def apply_custom_stress(df, pd_mult=1.0, lgd_mult=1.0, ead_mult=1.0, rw_mult=1.0):
+def validate_upload(data: bytes) -> tuple[pd.DataFrame | None, list[str]]:
+    try:
+        raw = pd.read_csv(io.BytesIO(data))
+    except Exception as exc:
+        return None, [f"Cannot read CSV: {exc}"]
+    missing = [c for c in REQUIRED_COLUMNS if c not in raw.columns]
+    if missing:
+        return None, ["Missing required columns: " + ", ".join(missing)]
+    return enrich_portfolio(raw), []
+
+
+def capital_position(df: pd.DataFrame, inputs: CapitalInputs = CapitalInputs(), stress_loss: float = 0.0) -> dict[str, float]:
+    credit_rwa = float(df["Credit_RWA"].sum())
+    total_rwa = credit_rwa + inputs.market_rwa + inputs.operational_rwa
+    cet1 = max(inputs.cet1 - inputs.deductions - stress_loss, 0.0)
+    tier1 = cet1 + inputs.at1
+    total_capital = tier1 + inputs.tier2
+    return {
+        "Credit RWA":credit_rwa,
+        "Market RWA":inputs.market_rwa,
+        "Operational RWA":inputs.operational_rwa,
+        "Total RWA":total_rwa,
+        "CET1":cet1,
+        "AT1":inputs.at1,
+        "Tier 1":tier1,
+        "Tier 2":inputs.tier2,
+        "Total Capital":total_capital,
+        "CET1 Ratio":cet1/total_rwa if total_rwa else 0.0,
+        "Tier 1 Ratio":tier1/total_rwa if total_rwa else 0.0,
+        "CAR":total_capital/total_rwa if total_rwa else 0.0,
+    }
+
+
+def apply_custom_stress(df: pd.DataFrame, pd_mult=1.0, lgd_mult=1.0, ead_mult=1.0, downgrade_notches=0) -> pd.DataFrame:
     out = df.copy()
     out["PD"] = np.minimum(out["PD"] * pd_mult, 1.0)
-    out["LGD"] = np.minimum(out["LGD"] * lgd_mult, 0.95)
+    out["LGD"] = np.minimum(out["LGD"] * lgd_mult, .95)
     out["EAD"] = out["EAD"] * ead_mult
-    out["Risk_Weight"] = np.minimum(out["Risk_Weight"] * rw_mult, 1.5)
-    out["RWA"] = out["EAD"] * out["Risk_Weight"]
+    if downgrade_notches > 0:
+        order = RATINGS
+        rank = {r:i for i,r in enumerate(order)}
+        out["Rating"] = out["Rating"].map(lambda r: order[min(rank.get(r,7)+downgrade_notches,7)])
+    mapped = out.apply(risk_weight_standardised, axis=1, result_type="expand")
+    out["Risk_Weight"] = mapped[0].to_numpy()
+    out["RW_Rationale"] = mapped[1].to_numpy()
+    out["Credit_RWA"] = out["EAD"] * out["Risk_Weight"]
     out["Expected_Loss"] = out["PD"] * out["LGD"] * out["EAD"]
     return out
 
 
-def apply_stress(df, scenario="Baseline"):
+def apply_stress(df: pd.DataFrame, scenario: str = "Baseline") -> pd.DataFrame:
     factors = {
-        "Baseline": {"pd":1.00, "lgd":1.00, "ead":1.00, "rw":1.00},
-        "Adverse": {"pd":1.35, "lgd":1.10, "ead":1.08, "rw":1.08},
-        "Severe": {"pd":1.85, "lgd":1.22, "ead":1.15, "rw":1.15},
-        "Reverse Stress": {"pd":2.65, "lgd":1.35, "ead":1.25, "rw":1.25},
+        "Baseline":(1.00,1.00,1.00,0),
+        "Adverse":(1.35,1.10,1.04,1),
+        "Severe":(1.85,1.22,1.08,2),
+        "Reverse Stress":(2.60,1.35,1.12,3),
     }[scenario]
-    return apply_custom_stress(df, factors["pd"], factors["lgd"], factors["ead"], factors["rw"])
+    return apply_custom_stress(df,*factors)
 
 
-def fmt_vnd(x):
+def fmt_vnd(x: float) -> str:
     return f"{x/1e12:,.1f}T VND"
 
 
-def risk_appetite_table(df, cap):
-    top20 = df.groupby("Customer_ID")["EAD"].sum().sort_values(ascending=False).head(20).sum()/df.EAD.sum()
+def reconciliation_table(df: pd.DataFrame, cap: dict[str,float]) -> pd.DataFrame:
+    return pd.DataFrame([
+        ["Gross on-balance exposure", df["On_Balance_Exposure"].sum(), "Loan master"],
+        ["Off-balance amount", df["Undrawn_Amount"].sum(), "Facility master"],
+        ["EAD after CCF", df["EAD"].sum(), "EAD engine"],
+        ["Credit RWA", cap["Credit RWA"], "Standardised mapping engine"],
+        ["Market RWA", cap["Market RWA"], "Market-risk input"],
+        ["Operational RWA", cap["Operational RWA"], "Operational-risk input"],
+        ["Total RWA", cap["Total RWA"], "CAR denominator"],
+        ["Total Capital", cap["Total Capital"], "Capital ledger"],
+    ], columns=["Line Item","Amount","Source / Engine"])
+
+
+def risk_appetite_table(df: pd.DataFrame, cap: dict[str,float]) -> pd.DataFrame:
+    top20 = df.groupby("Customer_ID")["EAD"].sum().nlargest(20).sum()/max(df["EAD"].sum(),1)
     rows = [
-        ("CAR", cap["CAR"], 0.105, "Higher is better"),
-        ("Tier 1 Ratio", cap["Tier 1 Ratio"], 0.085, "Higher is better"),
-        ("NPL Proxy", df["NPL_Flag"].mean(), 0.035, "Lower is better"),
-        ("EWI Rate", df["EWI_Flag"].mean(), 0.120, "Lower is better"),
-        ("Top 20 Borrower Concentration", top20, 0.250, "Lower is better"),
-        ("Real Estate Exposure Share", df.loc[df.Sector=="Real Estate","EAD"].sum()/df.EAD.sum(), 0.220, "Lower is better"),
-        ("Expected Loss / EAD", df.Expected_Loss.sum()/df.EAD.sum(), 0.025, "Lower is better"),
+        ("CAR",cap["CAR"],.105,"Higher is better"),
+        ("CET1 Ratio",cap["CET1 Ratio"],.075,"Higher is better"),
+        ("NPL Proxy",df["NPL_Flag"].mean(),.035,"Lower is better"),
+        ("EWI Rate",df["EWI_Flag"].mean(),.120,"Lower is better"),
+        ("Top 20 Concentration",top20,.250,"Lower is better"),
+        ("CRE Share",df.loc[df["Exposure_Class"]=="Commercial Real Estate","EAD"].sum()/max(df["EAD"].sum(),1),.180,"Lower is better"),
     ]
-    out = pd.DataFrame(rows, columns=["Metric","Actual","Limit","Direction"])
-    def status(r):
-        if r.Direction == "Higher is better": return "Within appetite" if r.Actual >= r.Limit else "Breach / Watch"
-        return "Within appetite" if r.Actual <= r.Limit else "Breach / Watch"
-    out["Status"] = out.apply(status, axis=1)
+    out = pd.DataFrame(rows,columns=["Metric","Actual","Limit","Direction"])
+    out["Status"] = out.apply(lambda r: "Within appetite" if (r.Actual>=r.Limit if r.Direction=="Higher is better" else r.Actual<=r.Limit) else "Breach / Watch",axis=1)
     return out

@@ -1,19 +1,28 @@
 from __future__ import annotations
-import pandas as pd
 
+def board_pack_text(base, severe, df, fmt_vnd):
+    delta = severe["CAR"] - base["CAR"]
+    top_sector = df.groupby("Sector")["Credit_RWA"].sum().idxmax()
+    return f"""EXECUTIVE RISK AND CAPITAL SUMMARY
 
-def board_pack_text(cap: dict, severe: dict, df: pd.DataFrame, fmt_vnd) -> str:
-    ewi = float(df["EWI_Flag"].mean()) if len(df) else 0.0
-    return f"""EXECUTIVE SUMMARY — ABC COMMERCIAL BANK
+Capital position
+- CET1 ratio: {base['CET1 Ratio']:.2%}
+- Tier 1 ratio: {base['Tier 1 Ratio']:.2%}
+- Total CAR: {base['CAR']:.2%}
+- Total RWA: {fmt_vnd(base['Total RWA'])}
 
-1. Capital adequacy remains above the internal planning threshold, with CAR at {cap['CAR']:.2%}.
-2. Severe stress reduces CAR to {severe['CAR']:.2%}, highlighting the importance of management actions and capital contingency planning.
-3. Total RWA is {fmt_vnd(cap['RWA'])}; expected loss is {fmt_vnd(df['Expected_Loss'].sum())}.
-4. Early-warning accounts represent {ewi:.2%} of the portfolio.
-5. Priority actions: complete RWA engine UAT, strengthen concentration controls, validate data lineage, and refresh ICAAP assumptions.
+Portfolio risk
+- Expected loss: {fmt_vnd(df['Expected_Loss'].sum())}
+- NPL proxy: {df['NPL_Flag'].mean():.2%}
+- Largest RWA sector: {top_sector}
 
-DECISIONS REQUIRED
-- Endorse the UAT exit criteria and parallel-run plan.
-- Approve the capital management action library.
-- Approve the target risk data mart and data-quality remediation plan.
+Severe scenario
+- Severe CAR: {severe['CAR']:.2%}
+- CAR movement: {delta:.2%}
+
+Management attention
+1. Validate exposure-class and risk-weight mapping exceptions.
+2. Reconcile capital ledger and RWA engine outputs before regulatory reporting.
+3. Limit growth in high-LTV commercial real estate and lower-rated corporate exposures.
+4. Maintain a documented capital contingency plan and reverse-stress trigger.
 """

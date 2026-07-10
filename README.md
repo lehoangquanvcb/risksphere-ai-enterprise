@@ -1,22 +1,16 @@
-# RiskSphere Enterprise V5
+# RiskSphere Enterprise V6
 
-Enterprise Risk Transformation Platform covering Basel III, credit risk analytics, ICAAP, stress testing, board reporting, implementation governance and data lineage.
+Transaction-level Basel Standardised Approach demonstration platform for credit RWA, total RWA, CAR, ICAAP and stress testing.
 
-## Workspaces
+## What changed in V6
 
-1. Executive Command Center
-2. Risk Intelligence
-3. Basel Engine
-4. ICAAP Studio
-5. Scenario Laboratory
-6. Board Room
-7. AI Risk Advisor
-8. Transformation Office
-9. Risk Data Lineage
-10. Consulting Toolkit
-11. Transformation Framework
-
-All data are synthetic and intended for methodology, analytics and software demonstration only. The package contains no interview-demo scripts or guidance.
+- CAR is no longer entered or derived from a pre-set total RWA.
+- EAD is calculated per facility from on-balance exposure plus CCF-adjusted undrawn exposure.
+- Risk weights are assigned per exposure using a transparent mapping engine.
+- Credit RWA is calculated per facility and aggregated with editable market-risk and operational-risk RWA.
+- Capital is split into CET1, AT1, Tier 2 and regulatory deductions.
+- Stress scenarios affect rating, PD, LGD, EAD, expected loss, capital and CAR.
+- Added upload validation, reconciliation, calculation audit trail and workpaper export.
 
 ## Run locally
 
@@ -25,26 +19,14 @@ python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-## Deploy to Streamlit Community Cloud
+## Deploy
 
-- Repository: your GitHub repository
-- Branch: `main`
-- Main file path: `app.py`
+Push the folder contents to GitHub. On Streamlit Community Cloud select the repository, branch `main`, and main file `app.py`.
 
-## Structure
+## CSV input
 
-```text
-app.py
-config/
-modules/
-services/
-utils/
-data/
-docs/
-tests/
-assets/
-```
+Use `data/portfolio_input_template.csv`. Required columns are documented in `docs/DATA_DICTIONARY.md`.
 
-## Author
+## Important limitation
 
-Le Hoang Quan
+The regulatory mappings are deliberately simplified for a synthetic consulting demonstration. They are not a substitute for the applicable Basel text, SBV regulations, approved bank policy, legal interpretation or independent model validation.

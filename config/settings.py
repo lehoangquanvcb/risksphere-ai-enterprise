@@ -1,5 +1,5 @@
 APP_NAME = "RiskSphere Enterprise"
-APP_VERSION = "5.0"
+APP_VERSION = "6.0"
 BANK_NAME = "ABC Commercial Bank"
-PROGRAMME_NAME = "Basel III Risk Transformation Programme"
+PROGRAMME_NAME = "Basel III Credit Risk Transformation"
 AUTHOR = "Le Hoang Quan"

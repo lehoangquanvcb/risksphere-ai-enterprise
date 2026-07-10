@@ -1,0 +1,21 @@
+Loan_ID,Customer_ID,Exposure_Class,Sector,Region,Rating,Collateral_Type,Facility_Type,On_Balance_Exposure,Undrawn_Amount,Collateral_Value,Maturity_Years,Days_Past_Due
+LN0000001,C000235,Retail,Infrastructure,North,A,Commercial Real Estate,Term Loan,34214568604.790394,0.0,37874151372.06998,2,0
+LN0000002,C000329,Commercial Real Estate,Real Estate,North,CCC,Guarantee,Bond Investment,31747623631.191776,0.0,27137343839.100014,2,0
+LN0000003,C000900,Residential Mortgage,Real Estate,North,BB,Residential Real Estate,Term Loan,113570826630.09975,0.0,136941987803.11366,6,0
+LN0000004,C000917,Corporate,Agriculture,North,BB,Residential Real Estate,Bond Investment,39990520797.83532,0.0,57365256947.05683,7,30
+LN0000005,C000985,Corporate,Manufacturing,North,BBB,Commercial Real Estate,Term Loan,47328718944.91623,0.0,54290305027.28758,9,120
+LN0000006,C000730,Commercial Real Estate,Real Estate,North,BBB,Guarantee,Overdraft,57490648920.66953,28434691387.77081,69683989205.91243,9,0
+LN0000007,C001091,Sovereign,Services,Central,A,Unsecured,Undrawn Commitment,209437105470.03073,159457698717.40576,0.0,6,0
+LN0000008,C000376,Residential Mortgage,Real Estate,North,AA,Residential Real Estate,Letter of Credit,120169885564.50606,43924945643.61236,184467620455.23785,2,0
+LN0000009,C000699,Residential Mortgage,Real Estate,South,CCC,Residential Real Estate,Overdraft,86077363108.31863,23838453041.41223,147340384181.95813,9,0
+LN0000010,C000755,SME,Infrastructure,South,BBB,Guarantee,Term Loan,29830584792.19603,0.0,24176298579.647877,6,90
+LN0000011,C000441,Corporate,Energy,North,BBB,Equipment / Inventory,Undrawn Commitment,11928484515.465923,6680795141.180514,10264124298.64495,9,0
+LN0000012,C000546,Corporate,Manufacturing,Central,BBB,Guarantee,Term Loan,162423591753.82928,0.0,142141615543.5272,8,0
+LN0000013,C000846,Corporate,Construction,Central,BB,Unsecured,Undrawn Commitment,165530414836.72565,60651889131.61994,0.0,4,0
+LN0000014,C001034,SME,Infrastructure,North,AAA,Unsecured,Term Loan,47901209567.801636,0.0,0.0,5,0
+LN0000015,C001106,SME,Services,North,BBB,Unsecured,Term Loan,102888313570.76868,0.0,0.0,5,0
+LN0000016,C000352,SME,Agriculture,South,AA,Guarantee,Term Loan,134551951827.71645,0.0,100190557463.35204,3,0
+LN0000017,C000861,Project Finance,Infrastructure,Central,A,Commercial Real Estate,Bond Investment,142260623204.44138,0.0,176954455565.28632,8,0
+LN0000018,C000909,Residential Mortgage,Real Estate,South,Unrated,Equipment / Inventory,Term Loan,157383209008.2087,0.0,100585053690.69856,4,15
+LN0000019,C001124,Retail,Logistics,North,BB,Residential Real Estate,Letter of Credit,33664450333.001358,16080335097.150223,58747660399.63908,7,0
+LN0000020,C000763,Project Finance,Infrastructure,Central,BBB,Guarantee,Guarantee,305975154324.5484,76659151551.87714,195515938054.77252,6,0

@@ -1,0 +1,21 @@
+Exposure_Class,Condition,Risk_Weight
+Sovereign,AAA/AA,0%
+Sovereign,A,20%
+Sovereign,BBB,50%
+Bank,AAA/AA,20%
+Bank,A/BBB,50%
+Bank,BB,100%
+Bank,B/CCC,150%
+Corporate,AAA/AA,20%
+Corporate,A,50%
+Corporate,BBB,75%
+Corporate,BB/Unrated,100%
+Corporate,B/CCC,150%
+Retail,All,75%
+SME,All,85% proxy
+Residential Mortgage,LTV <= 80%,35%
+Residential Mortgage,LTV > 80%,50%
+Commercial Real Estate,LTV <= 70%,100%
+Commercial Real Estate,LTV > 70%,150%
+Project Finance,All,120% proxy
+Past Due,DPD >= 90,150%
