@@ -25,8 +25,8 @@ def generate_portfolio(n=4500, seed=42):
     ratings = rng.choice(RATINGS, n, p=[.03,.08,.18,.33,.23,.11,.04])
     collateral = rng.choice(list(LGD_MAP.keys()), n, p=[.08,.38,.16,.23,.15])
     facility = rng.choice(list(CCF_MAP.keys()), n, p=[.50,.12,.12,.06,.14,.06])
-    exposure = rng.lognormal(mean=17.6, sigma=1.08, size=n)
-    exposure = np.clip(exposure, 2e8, 7e11)
+    exposure = rng.lognormal(mean=25.2, sigma=1.00, size=n)
+    exposure = np.clip(exposure, 1e9, 1.2e12)
     customers = [f"C{rng.integers(1,1500):05d}" for _ in range(n)]
     df = pd.DataFrame({
         "Loan_ID": [f"LN{i:06d}" for i in range(1, n+1)],

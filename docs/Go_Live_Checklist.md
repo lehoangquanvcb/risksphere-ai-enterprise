@@ -1,12 +1,9 @@
 # Go-live Checklist
 
-- BRD signed off
-- Functional specification signed off
-- Data mapping approved
-- SIT completed
-- UAT completed
-- Reconciliation completed
+- UAT sign-off completed
+- GL and source-system reconciliation completed
 - User access approved
-- Parallel run completed
+- Production data load validated
 - Rollback plan approved
-- Hypercare team confirmed
+- Hypercare team mobilised
+- Incident and escalation routes confirmed
