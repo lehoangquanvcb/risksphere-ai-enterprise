@@ -9,7 +9,7 @@ st.set_page_config(page_title=f"{APP_NAME} V{APP_VERSION} Author: Le Hoang Quan"
 st.markdown(f"<style>{CSS}</style>",unsafe_allow_html=True)
 
 with st.sidebar:
-    st.markdown(f"## {APP_NAME}")
+    st.markdown(f"## {APP_NAME} Author: Le Hoang Quan")
     st.caption("Transaction-level Basel Standardised Engine")
     st.markdown(f"**{BANK_NAME}**")
     data_mode=st.radio("Data source",["Synthetic portfolio","Upload CSV"])
