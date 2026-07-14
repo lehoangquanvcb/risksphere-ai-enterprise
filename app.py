@@ -5,7 +5,7 @@ from config.theme import CSS
 from modules.data_model import apply_stress, capital_position, generate_portfolio, validate_upload
 from modules.ui import executive_command_center,risk_intelligence,basel_engine,icaap_studio,scenario_laboratory,board_room,ai_risk_advisor,transformation_office,data_lineage,consulting_toolkit,transformation_framework
 
-st.set_page_config(page_title=f"{APP_NAME} V{APP_VERSION}",layout="wide",page_icon="🧭")
+st.set_page_config(page_title=f"{APP_NAME} V{APP_VERSION} Author: Le Hoang Quan",layout="wide",page_icon="🧭")
 st.markdown(f"<style>{CSS}</style>",unsafe_allow_html=True)
 
 with st.sidebar:
